@@ -1,0 +1,47 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = __importDefault(require("express"));
+const cors_1 = __importDefault(require("cors"));
+const morgan_1 = __importDefault(require("morgan"));
+const dotenv_1 = __importDefault(require("dotenv"));
+const auth_js_1 = require("./routes/auth.js");
+const products_js_1 = require("./routes/products.js");
+const cart_js_1 = require("./routes/cart.js");
+const orders_js_1 = require("./routes/orders.js");
+const restaurants_js_1 = require("./routes/restaurants.js");
+const vehicles_js_1 = require("./routes/vehicles.js");
+const finance_js_1 = require("./routes/finance.js");
+const stays_js_1 = require("./routes/stays.js");
+const bookings_js_1 = require("./routes/bookings.js");
+const airtime_js_1 = require("./routes/airtime.js");
+const wallet_js_1 = require("./routes/wallet.js");
+const user_js_1 = require("./routes/user.js");
+const errorHandler_js_1 = require("./middleware/errorHandler.js");
+dotenv_1.default.config();
+const app = (0, express_1.default)();
+app.use((0, cors_1.default)());
+app.use(express_1.default.json());
+app.use((0, morgan_1.default)("dev"));
+app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
+});
+app.use("/auth", auth_js_1.router);
+app.use("/products", products_js_1.router);
+app.use("/cart", cart_js_1.router);
+app.use("/orders", orders_js_1.router);
+app.use("/restaurants", restaurants_js_1.router);
+app.use("/vehicles", vehicles_js_1.router);
+app.use("/finance", finance_js_1.router);
+app.use("/stays", stays_js_1.router);
+app.use("/bookings", bookings_js_1.router);
+app.use("/airtime", airtime_js_1.router);
+app.use("/wallet", wallet_js_1.router);
+app.use("/user", user_js_1.router);
+app.use(errorHandler_js_1.errorHandler);
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => {
+    console.log(`GoGet API listening on port ${PORT}`);
+});

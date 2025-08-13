@@ -1,0 +1,8 @@
+export { default as Home } from './Home'
+export { default as Marketplace } from './Marketplace'
+export { default as Restaurants } from './Restaurants'
+export { default as Cars } from './Cars'
+export { default as Stays } from './Stays'
+export { default as Airtime } from './Airtime'
+export { default as Wallet } from './Wallet'
+export { default as Profile } from './Profile'
