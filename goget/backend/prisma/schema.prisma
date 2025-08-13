@@ -1,0 +1,299 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  VENDOR
+  ADMIN
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum Provider {
+  MPESA
+  AIRTEL_MONEY
+  CARD
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum AirtimeNetwork {
+  SAFARICOM
+  AIRTEL
+}
+
+enum AirtimeStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id            String                @id @default(cuid())
+  email         String                @unique
+  phone         String?               @unique
+  passwordHash  String
+  fullName      String
+  role          Role                  @default(USER)
+  isVendor      Boolean               @default(false)
+  vendorProfile VendorProfile?
+  addresses     Address[]
+  orders        Order[]
+  wallet        Wallet?
+  providerTxns  ProviderTransaction[]
+  bookings      Booking[]
+  airtimeBuys   AirtimePurchase[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+}
+
+model VendorProfile {
+  id           String            @id @default(cuid())
+  userId       String            @unique
+  user         User              @relation(fields: [userId], references: [id])
+  businessName String
+  kycStatus    KycStatus         @default(PENDING)
+  products     Product[]
+  restaurants  Restaurant[]
+  carListings  CarListing[]
+  properties   PropertyListing[]
+  bankAccount  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  name     String
+  slug     String     @unique
+  parentId String?
+  parent   Category?  @relation("CategoryToCategory", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryToCategory")
+  products Product[]
+}
+
+model Product {
+  id          String         @id @default(cuid())
+  vendorId    String
+  vendor      VendorProfile  @relation(fields: [vendorId], references: [id])
+  name        String
+  description String
+  price       Int
+  currency    String         @default("KES")
+  stock       Int            @default(0)
+  status      ProductStatus  @default(ACTIVE)
+  categoryId  String?
+  category    Category?      @relation(fields: [categoryId], references: [id])
+  images      ProductImage[]
+  orderItems  OrderItem[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  url       String
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  totalAmount   Int
+  currency      String        @default("KES")
+  status        OrderStatus   @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  addressId     String?
+  address       Address?      @relation(fields: [addressId], references: [id])
+  items         OrderItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Int
+  subtotal  Int
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  label     String?
+  line1     String
+  line2     String?
+  city      String
+  country   String   @default("KE")
+  latitude  Float?
+  longitude Float?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+model Wallet {
+  id           String              @id @default(cuid())
+  userId       String              @unique
+  user         User                @relation(fields: [userId], references: [id])
+  balance      Int                 @default(0)
+  currency     String              @default("KES")
+  transactions WalletTransaction[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model WalletTransaction {
+  id          String                @id @default(cuid())
+  walletId    String
+  wallet      Wallet                @relation(fields: [walletId], references: [id])
+  amount      Int
+  type        WalletTransactionType
+  reference   String                @unique
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+  providerTxn ProviderTransaction?
+}
+
+model ProviderTransaction {
+  id                  String             @id @default(cuid())
+  provider            Provider
+  providerRef         String
+  amount              Int
+  currency            String             @default("KES")
+  status              PaymentStatus
+  userId              String
+  user                User               @relation(fields: [userId], references: [id])
+  walletTransactionId String?            @unique
+  walletTransaction   WalletTransaction? @relation(fields: [walletTransactionId], references: [id])
+  airtimePurchase     AirtimePurchase?
+  createdAt           DateTime           @default(now())
+}
+
+model Restaurant {
+  id          String        @id @default(cuid())
+  vendorId    String
+  vendor      VendorProfile @relation(fields: [vendorId], references: [id])
+  name        String
+  description String?
+  menus       MenuItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model MenuItem {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  name         String
+  price        Int
+  imageUrl     String?
+  available    Boolean    @default(true)
+}
+
+model CarListing {
+  id          String        @id @default(cuid())
+  vendorId    String
+  vendor      VendorProfile @relation(fields: [vendorId], references: [id])
+  make        String
+  model       String
+  year        Int
+  price       Int
+  mileage     Int?
+  description String?
+  images      Json?
+  createdAt   DateTime      @default(now())
+}
+
+model PropertyListing {
+  id            String        @id @default(cuid())
+  vendorId      String
+  vendor        VendorProfile @relation(fields: [vendorId], references: [id])
+  title         String
+  description   String?
+  pricePerNight Int
+  location      String
+  amenities     Json?
+  images        Json?
+  bookings      Booking[]
+  createdAt     DateTime      @default(now())
+}
+
+model Booking {
+  id          String          @id @default(cuid())
+  propertyId  String
+  property    PropertyListing @relation(fields: [propertyId], references: [id])
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  checkIn     DateTime
+  checkOut    DateTime
+  totalAmount Int
+  status      BookingStatus   @default(PENDING)
+  createdAt   DateTime        @default(now())
+}
+
+model AirtimePurchase {
+  id                    String               @id @default(cuid())
+  userId                String
+  user                  User                 @relation(fields: [userId], references: [id])
+  network               AirtimeNetwork
+  phone                 String
+  amount                Int
+  status                AirtimeStatus        @default(PENDING)
+  providerTransactionId String?              @unique
+  providerTransaction   ProviderTransaction? @relation(fields: [providerTransactionId], references: [id])
+  createdAt             DateTime             @default(now())
+}
